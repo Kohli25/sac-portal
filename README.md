@@ -25,6 +25,8 @@ Use President, Academic Head or General Secretary for an admin. The create comma
 
 Each member sees My Activity and a weekly Calendar. Secretaries manage their own area. Admins also manage Council Members and download the three separate CSVs from Review. Customize observation and mentoring feedback prompts in `council_portal/question_configs.py`. Existing responses retain their question text.
 
+Initial Tasks holds each post's starter task from the 2026-27 induction: the Basic Tutor Test result for mentors, an assigned case from the Academic Analyst Case Study Workbook for analysts (scored on the workbook's 100-mark rubric), the allotted chapter for curators, and a class or grade academic review with a short survey for Class and Grade Representatives. Cell secretaries see their cell's progress; admins see everyone and review the representatives' reviews. Task text lives in `council_portal/initial_tasks.py`.
+
 Academic Resources accepts local CSV, XLSX and XLS curriculum files. The four headers are Grade, Subject, Chapter Title and Subtopic. Previewing a file stages it for the importing account. Committing it adds missing catalog entries.
 
 ## Verification
