@@ -27,6 +27,8 @@ Each member sees a Dashboard (initial task with its due date, rating, progress, 
 
 Initial Tasks holds each post's starter task from the 2026-27 induction: the Basic Tutor Test result for mentors, an assigned case from the Academic Analyst Case Study Workbook for analysts (scored on the workbook's 100-mark rubric), the allotted chapter for curators, and a class or grade academic review with a short survey for Class and Grade Representatives. Cell secretaries see their cell's progress; admins see everyone and review the representatives' reviews. Task text lives in `council_portal/initial_tasks.py`.
 
+Tutor Test is the Basic Tutor Test, taken in the school computer lab. A member picks a subject (Mathematics, Science, English or Social Science) and gets 20 multiple-choice questions on basic concepts from the four grades below their own, with a 25-minute timer. Answers save as they go, and a test whose time runs out is scored with the answers saved. The Student Support Secretary then holds a short oral check, rates it and records Passed or Retest needed; for a mentor that result completes the initial task. The starter questions live in `council_portal/tutor_test_bank.py`; the Student Support Secretary adds more on the Tutor Test page.
+
 Academic Resources accepts local CSV, XLSX and XLS curriculum files. The four headers are Grade, Subject, Chapter Title and Subtopic. Previewing a file stages it for the importing account. Committing it adds missing catalog entries.
 
 ## Verification

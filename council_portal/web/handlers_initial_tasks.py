@@ -179,6 +179,7 @@ def my_task(req, role):
         body.append(element("p", element("strong", "Test details: "), details or "To be announced."))
         body.append(element("p", element("strong", "Result: "), STATUS_LABELS[status] if row else "Test pending"))
         body += review_view(row, role) if row else []
+        body.append(element("a", "Open the Tutor Test", href="/council/tutor-test", className="btn btn-big"))
     elif role == "curator":
         rows = chapter_tasks(conn, year, req.ctx.person_id)
         body.append(table(
