@@ -95,7 +95,8 @@ export function TutorTest({subject, grade, attemptId, questions, answers: saved,
   function submit() {
     if (submitting.current) return;
     submitting.current = true;
-    formRef.current.submit();
+    const form = formRef.current;
+    if (form.requestSubmit) form.requestSubmit(); else form.submit();
   }
 
   useEffect(() => {
