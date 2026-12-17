@@ -1,6 +1,6 @@
 # EIS Student Academic Council Portal
 
-This WSGI application serves council members in Grades 6–12. Open `/login` with a registered Gmail User ID. On first login the member chooses a new password and lands on My Activity.
+This WSGI application serves council members in Grades 6–12. Open `/login` with a registered Gmail User ID. On first login the member chooses a new password and lands on their Dashboard.
 
 ## Run
 
@@ -23,7 +23,7 @@ Use President, Academic Head or General Secretary for an admin. The create comma
 
 ## Workflows
 
-Each member sees My Activity and a weekly Calendar. Secretaries manage their own area. Admins also manage Council Members and download the three separate CSVs from Review. Customize observation and mentoring feedback prompts in `council_portal/question_configs.py`. Existing responses retain their question text.
+Each member sees a Dashboard (initial task with its due date, rating, progress, badges and their post's regular work) and a weekly Calendar. Secretaries manage their own area. Admins also manage Council Members and download the three separate CSVs from Review. Customize observation and mentoring feedback prompts in `council_portal/question_configs.py`. Existing responses retain their question text.
 
 Initial Tasks holds each post's starter task from the 2026-27 induction: the Basic Tutor Test result for mentors, an assigned case from the Academic Analyst Case Study Workbook for analysts (scored on the workbook's 100-mark rubric), the allotted chapter for curators, and a class or grade academic review with a short survey for Class and Grade Representatives. Cell secretaries see their cell's progress; admins see everyone and review the representatives' reviews. Task text lives in `council_portal/initial_tasks.py`.
 

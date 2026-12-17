@@ -37,14 +37,19 @@ class InitialTasks(unittest.TestCase):
             "SELECT * FROM initial_tasks WHERE person_id=? AND role_code=?", (pid, role)
         ).fetchone()
 
-    def test_every_member_sees_initial_tasks_in_navigation(self):
+    def test_every_member_sees_initial_task_on_dashboard(self):
         _, client, _ = self.member("mentor")
-        code, _, html = client.get(BASE)
+        code, _, html = client.get("/activity")
         self.assertEqual(code, 200)
         model = page_model(html)
-        self.assertIn([BASE, "Initial Tasks"], model["links"])
-        self.assertIn("Basic Tutor Test", html)
-        self.assertIn("Test pending", html)
+        self.assertEqual(model["links"][0], ["/activity", "Dashboard"])
+        self.assertNotIn([BASE, "Initial Tasks"], model["links"])
+        dash = model["body"][0]["props"]
+        self.assertEqual(dash["initial"]["title"], "Basic Tutor Test")
+        self.assertEqual(dash["initial"]["status"], "Test pending")
+        self.assertEqual([b["name"] for b in dash["badges"]][0], "Tutor Ready")
+        self.assertFalse(any(b["earned"] for b in dash["badges"]))
+        self.assertEqual(client.get(BASE)[0], 200)
 
     def test_class_rep_drafts_then_submits_and_general_secretary_returns_then_accepts(self):
         rep, client, csrf = self.member("class_rep")
@@ -144,6 +149,18 @@ class InitialTasks(unittest.TestCase):
                                                               "value": "2026-12-24"})[0], 303)
         self.assertIn("Due by 2026-12-24.", curator.get(BASE)[2])
         self.assertIn("Chapter not allotted", admin.get(BASE)[2])
+
+        # Admins can give each post its own due date; the dashboard counts down to it.
+        self.assertEqual(admin.post(f"{BASE}/settings", data={"csrf_token": admin_csrf, "key": "due", "next": "/activity",
+                                                              "due_curator": "2030-01-10"})[:2][0], 303)
+        dash = page_model(curator.get("/activity")[2])["body"][0]["props"]
+        self.assertEqual(dash["initial"]["due"], "10 Jan 2030")
+        self.assertGreater(dash["initial"]["daysLeft"], 0)
+        council = page_model(admin.get("/activity")[2])["body"][0]["props"]["council"]
+        groups = {g["key"]: g for g in council["groups"]}
+        self.assertEqual(groups["curator"]["dueIso"], "2030-01-10")
+        self.assertEqual(groups["mentor"]["dueIso"], "2026-12-24")
+        self.assertEqual((groups["curator"]["done"], groups["curator"]["total"]), (0, 1))
 
 
 if __name__ == "__main__":

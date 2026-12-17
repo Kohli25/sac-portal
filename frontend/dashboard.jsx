@@ -12,6 +12,13 @@ const ICONS = {
   check: "M5 12l5 5L20 7",
   upload: "M12 16V4M7 9l5-5 5 5M5 20h14",
   clock: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7v5l3 2",
+  trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 20h8",
+  rocket: "M12 15l-3-3c1-5 4-8 9-9-1 5-4 8-9 9zM9 12l-4 1 2-4h4M12 15l-1 4 4-2v-4M6 18l-2 2",
+  heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z",
+  bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10.5c-.8.8-1 1.5-1 2.5H9c0-1-.2-1.7-1-2.5A6 6 0 0 1 12 3z",
+  spark: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
+  megaphone: "M3 10v4h4l8 5V5L7 10zM18 9a3 3 0 0 1 0 6",
 };
 
 export function Icon({name}) {
@@ -78,7 +85,7 @@ function CouncilTasks({council, token}) {
         <strong>{group.post}</strong>
       </div>)}</div>
     {council.duePath && <form className="due-form" action={council.duePath} method="post" encType="multipart/form-data">
-      <Hidden name="csrf_token" value={token}/><Hidden name="key" value="due"/>
+      <Hidden name="csrf_token" value={token}/><Hidden name="key" value="due"/><Hidden name="next" value="/activity"/>
       <p className="eyebrow">Set due dates</p>
       <div className="due-fields">{council.groups.map(group =>
         <label key={group.post}>{group.post}<input type="date" name={"due_" + group.key} defaultValue={group.dueIso || ""}/></label>)}</div>
@@ -91,8 +98,8 @@ function CouncilTasks({council, token}) {
 function Rating({rating}) {
   return <section className="dash-card rating tint-sun">
     <p className="eyebrow">{rating.label}</p>
-    <div className="big-score"><b>{rating.score}</b><span>/ {rating.outOf}</span></div>
-    <Stars {...rating}/>
+    <div className="big-score"><b>{rating.score ?? "–"}</b>{rating.outOf && <span>/ {rating.outOf}</span>}</div>
+    {rating.outOf && rating.score != null && <Stars {...rating}/>}
     <p className="muted">{rating.basis}</p>
   </section>;
 }
@@ -111,13 +118,17 @@ function Progress({items}) {
 }
 
 function Badges({badges}) {
-  return <section className="dash-card">
-    <p className="eyebrow">Badges</p>
+  const earned = badges.filter(badge => badge.earned).length;
+  const next = badges.find(badge => !badge.earned);
+  return <div className="hello-badges">
+    <p className="badge-count"><b>{earned}</b> of {badges.length} badges</p>
     <div className="badges">{badges.map(badge =>
-      <div key={badge.name} className={"badge-medal" + (badge.earned ? " earned tint-" + badge.color : "")} title={badge.hint}>
+      <div key={badge.name} className={"badge-medal" + (badge.earned ? " earned tint-" + badge.color : "")}
+        title={badge.name + ": " + badge.hint}>
         <span><Icon name={badge.icon}/></span><small>{badge.name}</small>
       </div>)}</div>
-  </section>;
+    {next && <p className="badge-next">Next badge: <b>{next.name}</b> · {next.hint}</p>}
+  </div>;
 }
 
 function Work({work}) {
@@ -149,6 +160,7 @@ export function Dashboard({hello, initial, council, rating, progress, badges, wo
         <p>{hello.role} · {hello.cell}</p>
       </div>
       <p className="hello-line">{hello.line}</p>
+      {badges?.length > 0 && <Badges badges={badges}/>}
     </section>
     <div className="dash-grid">
       <div className="dash-main">
@@ -157,11 +169,10 @@ export function Dashboard({hello, initial, council, rating, progress, badges, wo
       </div>
       <aside className="dash-side">
         {rating && <Rating rating={rating}/>}
-        {progress?.length > 0 && <Progress items={progress}/>}
+        {progress?.some(item => item.total > 0) && <Progress items={progress.filter(item => item.total > 0)}/>}
       </aside>
     </div>
     {work && <Work work={work}/>}
-    {badges?.length > 0 && <Badges badges={badges}/>}
     {activity?.length > 0 && <section className="dash-card list">
       <p className="eyebrow">Recent activity</p>
       <ul>{activity.map(([date, text, status], i) => <li key={i}>

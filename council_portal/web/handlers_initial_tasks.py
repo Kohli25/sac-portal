@@ -39,6 +39,11 @@ CHAPTER_LABELS = {
 }
 
 
+def due_for(conn, role):
+    """The due date admins set for a post, else the council-wide one."""
+    return get_setting(conn, f"{DUE_KEY}.{role}") or get_setting(conn, DUE_KEY)
+
+
 def questions_for(role):
     if role == "analyst":
         return [heading for heading, _ in RESPONSE_FRAMEWORK]
@@ -236,9 +241,10 @@ def register_initial_task_routes(router):
     @router.get(BASE)
     def home(req):
         ctx, conn = req.ctx, req.conn
-        due = get_setting(conn, DUE_KEY)
-        body = [element("p", f"Due by {due}." if due else "Your initial task from the induction, with what each post submits.")]
         own = [role for role in TASKS if ctx.has_role(role)]
+        due = next((due_for(conn, role) for role in own if role in TRACKED_ROLES), "")
+        body = [element("p", element("a", "← Back to your dashboard", href="/activity")),
+                element("p", f"Due by {due}." if due else "Your initial task from the induction, with what each post submits.")]
         for role in own:
             body.append(element("section", element("h2", f"{TASKS[role]['title']} · {role_label(role)}"),
                                 *my_task(req, role), className="card"))
@@ -271,8 +277,11 @@ def register_initial_task_routes(router):
                 if choices else element("p", "No active Student Mentors."),
             ]))
         if ctx.is_senior:
-            items.append(("Due Date", form(req, BASE + "/settings", hidden("key", "due")
-                                           + field("Initial tasks due on", "value", kind="date", value=due), "Save Due Date")))
+            dates = []
+            for role in TRACKED_ROLES:
+                dates += field(f"{role_label(role)}: due on", f"due_{role}", kind="date",
+                               value=get_setting(conn, f"{DUE_KEY}.{role}") or get_setting(conn, DUE_KEY), required=False)
+            items.append(("Due Dates", form(req, BASE + "/settings", hidden("key", "due") + dates, "Save Due Dates")))
         if items:
             body.append(element("h2", "Cell Progress"))
             body.append(panels(items, "Progress" if roles else ""))
@@ -411,7 +420,7 @@ def register_initial_task_routes(router):
                 conn, req.config, event_type="initial_case_assigned", event_key=f"initial_case:{task_id}:{case}",
                 recipient_person_ids=[analyst], subject=f"Case study assigned: {title}",
                 next_action="Open Initial Tasks in the portal, read the case and submit your analysis.",
-                deep_link=BASE, due_date=get_setting(conn, DUE_KEY), details_lines=[f"Case {case:02d}: {title}"],
+                deep_link=BASE, due_date=due_for(conn, "analyst"), details_lines=[f"Case {case:02d}: {title}"],
             )
         return Response.redirect(BASE)
 
@@ -450,7 +459,13 @@ def register_initial_task_routes(router):
         if key == "due":
             if not req.ctx.is_senior:
                 raise PermissionError("Only council admins set the due date.")
-            set_setting(req.conn, DUE_KEY, validate_date_iso(value, "due date").isoformat(), req.ctx.person_id)
+            for role in TRACKED_ROLES:
+                raw = req.form_one(f"due_{role}").strip()
+                stored = validate_date_iso(raw, "due date").isoformat() if raw else ""
+                set_setting(req.conn, f"{DUE_KEY}.{role}", stored, req.ctx.person_id)
+            if value:
+                set_setting(req.conn, DUE_KEY, validate_date_iso(value, "due date").isoformat(), req.ctx.person_id)
+            return Response.redirect(req.form_one("next") if req.form_one("next") == "/activity" else BASE)
         elif key == "tutor_test":
             if not (req.ctx.is_senior or req.ctx.has_role("student_support_sec")):
                 raise PermissionError("Only the Student Support Secretary sets the tutor test details.")

@@ -237,13 +237,43 @@ dd { margin: 0; }
 .list a { color: var(--navy); }
 .dot { flex: none; width: 2.6rem; height: 2.6rem; display: grid; place-items: center; border-radius: 14px; background: var(--soft); color: var(--c); }
 
-.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 1rem; margin-top: .6rem; }
-.badge-medal { display: grid; justify-items: center; gap: .4rem; text-align: center; font-weight: 700; color: #a6a0c4; }
-.badge-medal span { width: 4rem; height: 4rem; display: grid; place-items: center; border-radius: 50%; background: #f0eef8; border: 3px dashed #d6d1ec; }
-.badge-medal.earned { color: var(--ink); }
-.badge-medal.earned span { background: var(--c); color: white; border: 3px solid white; box-shadow: 0 0 0 3px var(--c), 0 6px 14px #0002; }
+.hello-badges { flex-basis: 100%; background: #ffffff26; border-radius: 20px; padding: .9rem 1.1rem; }
+.badge-count { margin: 0 0 .5rem; }
+.badge-count b { font: 800 1.4rem "Baloo 2", sans-serif; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .8rem; }
+.badge-medal { display: grid; justify-items: center; gap: .35rem; text-align: center; font-weight: 800; color: #ffffffb3; line-height: 1.15; }
+.badge-medal small { font-size: .8rem; }
+.badge-medal span { width: 3.4rem; height: 3.4rem; display: grid; place-items: center; border-radius: 50%; background: #ffffff1f; border: 3px dashed #ffffff73; color: #ffffffb3; }
+.badge-medal.earned { color: white; }
+.badge-medal.earned span { background: white; color: var(--c); border: 3px solid var(--c); box-shadow: 0 0 0 4px #ffffff8c, 0 6px 14px #0003; animation: shine 2.4s ease-in-out infinite alternate; }
+@keyframes shine { from { transform: rotate(-4deg); } to { transform: rotate(4deg) scale(1.04); } }
+.badge-next { margin: .7rem 0 0; font-size: .95rem; }
+
+/* Login */
+.public:has(.login) { max-width: 1120px; margin-top: 3vh; }
+.public:has(.login) > .school-logo { margin: 0 0 1rem; width: 180px; }
+.login { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2rem; align-items: center; }
+.login-hero { position: relative; padding: 1rem 0 2rem; }
+.login-hero::before, .login-hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; filter: blur(2px); }
+.login-hero::before { width: 260px; height: 260px; left: -60px; top: -30px; background: #ffd0e0; }
+.login-hero::after { width: 200px; height: 200px; right: 10%; bottom: -10px; background: #c9f3ec; }
+.login-kicker { display: inline-block; margin: 0; padding: .3rem .9rem; border-radius: 99px; background: var(--navy); color: white; font-weight: 800; transform: rotate(-3deg); }
+.login-hero h1 { font-size: clamp(3rem, 7vw, 5.4rem); line-height: .92; margin: .6rem 0 .8rem; letter-spacing: -.02em; }
+.login-hero h1 span { background: linear-gradient(90deg, var(--grape), var(--coral), var(--orange)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.login-tagline { font-size: 1.25rem; font-weight: 800; margin: 0 0 1.4rem; }
+.stickers { display: flex; flex-wrap: wrap; gap: .6rem; }
+.sticker { padding: .45rem 1rem; border-radius: 99px; font-weight: 800; color: white; background: var(--c); border: 3px solid white; box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 60%, #000); animation: bob 3s ease-in-out infinite alternate; }
+.sticker:nth-child(odd) { transform: rotate(-4deg); }
+.sticker:nth-child(even) { transform: rotate(3deg); animation-delay: .8s; }
+@keyframes bob { to { translate: 0 -6px; } }
+.login-card { padding: 2rem; border-width: 3px; border-color: #e2dafc; transform: rotate(.6deg); box-shadow: 10px 12px 0 var(--grape); }
+.login-card h2 { font-size: 2rem; margin: 0 0 .2rem; }
+.login-card form { max-width: none; }
+.login-card button { width: 100%; padding: .9rem; font-size: 1.15rem; background: linear-gradient(90deg, var(--grape), var(--coral)); }
 
 @media (max-width: 850px) {
+  .login { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .login-card { transform: none; box-shadow: 6px 8px 0 var(--grape); }
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
   .header-top { flex-wrap: wrap; }
   main { padding: 1.2rem 4vw 4rem; }
