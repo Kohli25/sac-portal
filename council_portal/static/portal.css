@@ -310,6 +310,15 @@ button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .qdot.done { background: var(--leaf); color: white; }
 .qdot.here { outline: 3px solid var(--orange); outline-offset: 2px; }
 .confirm p { margin: 0 0 .6rem; }
+.preview-note { margin: 1rem 0; background: #fff7e6; border-color: var(--sun); }
+.preview-note p { margin: 0 0 .6rem; }
+.option.right { background: #dff8e8; border-color: var(--leaf); box-shadow: 0 4px 0 #16a34a; }
+.option.right .letter { background: var(--leaf); border-color: var(--leaf); color: white; }
+.option.wrong { background: #ffe8ec; border-color: var(--coral); box-shadow: 0 4px 0 #e0485f; }
+.option.wrong .letter { background: var(--coral); border-color: var(--coral); color: white; }
+.qdot.miss { background: #ffe0e5; color: #9a1f38; }
+.timer.score { background: #dff8e8; color: #13693a; }
+.preview-form { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; max-width: none; }
 .result-row { display: flex; gap: 1.6rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
 .result-row .ring { width: 130px; height: 130px; }
 .result-row .ring span { width: 100px; height: 100px; }

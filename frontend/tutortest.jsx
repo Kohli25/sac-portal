@@ -77,9 +77,12 @@ function clock(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function TutorTest({subject, grade, attemptId, questions, answers: saved, secondsLeft, savePath, submitPath, token}) {
+export function TutorTest({subject, grade, attemptId, questions, answers: saved, secondsLeft, savePath, submitPath, token,
+  preview, back, again}) {
   const storeKey = "tutor-test-" + attemptId;
+  const [done, setDone] = useState(false);
   const [answers, setAnswers] = useState(() => {
+    if (preview) return {};
     let local = {};
     try { local = JSON.parse(localStorage.getItem(storeKey) || "{}"); } catch (e) { local = {}; }
     return {...saved, ...local};
@@ -95,6 +98,7 @@ export function TutorTest({subject, grade, attemptId, questions, answers: saved,
   function submit() {
     if (submitting.current) return;
     submitting.current = true;
+    if (preview) { setDone(true); setConfirming(false); setAt(0); window.scrollTo(0, 0); return; }
     const form = formRef.current;
     if (form.requestSubmit) form.requestSubmit(); else form.submit();
   }
@@ -103,18 +107,20 @@ export function TutorTest({subject, grade, attemptId, questions, answers: saved,
     const timer = setInterval(() => {
       const remaining = Math.round((endAt - Date.now()) / 1000);
       setLeft(remaining);
-      if (remaining <= 0) { clearInterval(timer); submit(); }
+      if (remaining <= 0 || submitting.current) { clearInterval(timer); submit(); }
     }, 500);
     return () => clearInterval(timer);
   }, [endAt]);
 
   useEffect(() => {
+    if (preview) return undefined;
     const warn = event => { if (!submitting.current) { event.preventDefault(); event.returnValue = ""; } };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
   useEffect(() => {
+    if (preview) return undefined;
     try { localStorage.setItem(storeKey, JSON.stringify(answers)); } catch (e) { /* storage full or blocked */ }
     setSaveState("saving");
     const timer = setTimeout(async () => {
@@ -136,7 +142,10 @@ export function TutorTest({subject, grade, attemptId, questions, answers: saved,
   const unanswered = questions.length - answered;
   const urgent = left <= 300;
 
+  const score = questions.filter(item => answers[item.id] === item.answer).length;
+
   function choose(index) {
+    if (done) return;
     setAnswers(current => ({...current, [q.id]: index}));
   }
 
@@ -145,27 +154,39 @@ export function TutorTest({subject, grade, attemptId, questions, answers: saved,
       <div><p className="eyebrow">Tutor Test · Grade {grade}</p><strong>{subject}</strong></div>
       <div className="test-progress" aria-label={`${answered} of ${questions.length} answered`}>
         <div className="bar-track"><div style={{width: `${answered / questions.length * 100}%`, background: "var(--leaf)"}}/></div>
-        <small>{answered} of {questions.length} answered · {
-          {saved: "saved ✓", saving: "saving…", offline: "not saved, will retry"}[saveState]}</small>
+        <small>{answered} of {questions.length} answered · {preview ? "preview, nothing is saved"
+          : {saved: "saved ✓", saving: "saving…", offline: "not saved, will retry"}[saveState]}</small>
       </div>
-      <div className={"timer" + (urgent ? " urgent" : "")} role="timer" aria-live={urgent ? "polite" : "off"}>
-        {clock(left)}<small>left</small>
-      </div>
+      {done
+        ? <div className="timer score"><b>{score}/{questions.length}</b><small>correct</small></div>
+        : <div className={"timer" + (urgent ? " urgent" : "")} role="timer" aria-live={urgent ? "polite" : "off"}>
+          {clock(left)}<small>left</small>
+        </div>}
     </div>
 
+    {preview && <div className="note preview-note">
+      <p><b>Admin preview.</b> This is exactly what a Grade {grade} student sees. Nothing is recorded{done
+        ? ". Correct answers are in green." : ", and the answers show when you finish."}</p>
+      <div className="actions">
+        <a className="btn secondary" href={again}>New set of questions</a>
+        <a className="btn secondary" href={back}>Back to Tutor Test</a>
+      </div>
+    </div>}
+
     <section className="dash-card question-card">
-      <p className="eyebrow">Question {at + 1} of {questions.length} · {q.topic}</p>
+      <p className="eyebrow">Question {at + 1} of {questions.length} · {q.topic}{preview ? ` · Grade ${q.grade} concept` : ""}</p>
       <h2 className="question">{q.prompt}</h2>
       <div className="options" role="radiogroup" aria-label="Answers">{q.options.map((option, i) =>
         <button type="button" key={i} role="radio" aria-checked={answers[q.id] === i}
-          className={"option" + (answers[q.id] === i ? " picked" : "")} onClick={() => choose(i)}>
+          className={"option" + (answers[q.id] === i ? " picked" : "")
+            + (done && i === q.answer ? " right" : done && answers[q.id] === i ? " wrong" : "")} onClick={() => choose(i)}>
           <span className="letter">{LETTERS[i]}</span>{option}
         </button>)}</div>
       <div className="question-nav">
         <button type="button" className="secondary" disabled={at === 0} onClick={() => setAt(at - 1)}>← Back</button>
         {at < questions.length - 1
           ? <button type="button" onClick={() => setAt(at + 1)}>Next →</button>
-          : <button type="button" className="btn-big" onClick={() => setConfirming(true)}>Finish test</button>}
+          : !done && <button type="button" className="btn-big" onClick={() => setConfirming(true)}>Finish test</button>}
       </div>
     </section>
 
@@ -173,9 +194,10 @@ export function TutorTest({subject, grade, attemptId, questions, answers: saved,
       <p className="eyebrow">Jump to a question</p>
       <div className="dots">{questions.map((item, i) =>
         <button type="button" key={item.id} aria-label={`Question ${i + 1}${answers[item.id] != null ? ", answered" : ""}`}
-          className={"qdot" + (answers[item.id] != null ? " done" : "") + (i === at ? " here" : "")}
+          className={"qdot" + (done ? (answers[item.id] === item.answer ? " done" : " miss")
+            : answers[item.id] != null ? " done" : "") + (i === at ? " here" : "")}
           onClick={() => setAt(i)}>{i + 1}</button>)}</div>
-      {!confirming && <button type="button" className="secondary finish-early" onClick={() => setConfirming(true)}>Finish test</button>}
+      {!confirming && !done && <button type="button" className="secondary finish-early" onClick={() => setConfirming(true)}>Finish test</button>}
       {confirming && <div className="note confirm">
         <p><b>{unanswered ? `You have ${unanswered} question${unanswered > 1 ? "s" : ""} left.` : "All questions answered!"}</b>
           {" "}Once you finish, you cannot change your answers.</p>
@@ -186,10 +208,10 @@ export function TutorTest({subject, grade, attemptId, questions, answers: saved,
       </div>}
     </section>
 
-    <form ref={formRef} action={submitPath} method="post" encType="multipart/form-data" hidden>
+    {!preview && <form ref={formRef} action={submitPath} method="post" encType="multipart/form-data" hidden>
       <Hidden name="csrf_token" value={token}/>
       {Object.entries(answers).map(([id, index]) => <Hidden key={id} name={"q_" + id} value={index}/>)}
-    </form>
+    </form>}
   </div>;
 }
 
