@@ -4,6 +4,7 @@ import {Assignment} from "./assignment";
 import {MemberSearch, MemberDelete, MemberStatus, MemberForm} from "./members";
 import {SessionList} from "./sessions";
 import {ChapterTask} from "./chapter";
+import {Dashboard} from "./dashboard";
 import {Calendar, DataTable, DropFile, Field, Panels, PasswordForm, PortalForm} from "./views";
 
 function Logo() {
@@ -57,6 +58,7 @@ function render(model) {
         : <a href={props.home ? "/" : "/activity"}>{props.home ? "Home" : "My Activity"}</a>}
     </section>;
     case "chapter": return <ChapterTask {...props}/>;
+    case "dashboard": return <Dashboard {...props}/>;
     default: throw new Error("Unknown portal view: " + view);
   }
 }
