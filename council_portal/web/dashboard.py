@@ -41,17 +41,25 @@ def count(conn, sql, params):
 
 
 def initial_row(conn, year, pid, role):
-    return conn.execute("SELECT * FROM initial_tasks WHERE academic_year=? AND person_id=? AND role_code=?",
-                        (year, pid, role)).fetchone()
+    """One member's initial task. The whole year is read in one query and shared across the request."""
+    def load():
+        rows = conn.execute("SELECT * FROM initial_tasks WHERE academic_year=?", (year,)).fetchall()
+        return {(r["person_id"], r["role_code"]): r for r in rows}
+    return conn.memo(("initial_tasks", year), load).get((pid, role))
 
 
 def chapters(conn, year, pid):
-    return conn.execute(
-        """SELECT ct.chapter_task_id,ct.status,cc.chapter_title,ca.grade,ca.subject,ca.deadline
-        FROM chapter_tasks ct JOIN curriculum_assignments ca ON ca.assignment_id=ct.assignment_id
-        JOIN curriculum_chapters cc ON cc.chapter_id=ct.chapter_id
-        WHERE ct.curator_person_id=? AND ca.academic_year=? ORDER BY ca.deadline,ct.created_at""",
-        (pid, year)).fetchall()
+    """A curator's chapters, earliest deadline first. Read for every curator at once and shared."""
+    def load():
+        by_curator = {}
+        for r in conn.execute(
+                """SELECT ct.curator_person_id,ct.chapter_task_id,ct.status,cc.chapter_title,ca.grade,ca.subject,ca.deadline
+                FROM chapter_tasks ct JOIN curriculum_assignments ca ON ca.assignment_id=ct.assignment_id
+                JOIN curriculum_chapters cc ON cc.chapter_id=ct.chapter_id
+                WHERE ca.academic_year=? ORDER BY ca.deadline,ct.created_at""", (year,)).fetchall():
+            by_curator.setdefault(r["curator_person_id"], []).append(r)
+        return by_curator
+    return conn.memo(("chapters", year), load).get(pid, [])
 
 
 def initial_card(conn, year, ctx, role, today):
@@ -113,11 +121,11 @@ def initial_card(conn, year, ctx, role, today):
 
 
 def members(conn, year, roles):
-    marks = ",".join("?" for _ in roles)
-    return conn.execute(
-        f"""SELECT p.person_id,p.full_name,ra.role_code,ra.grade,ra.section FROM role_assignments ra
-        JOIN persons p ON p.person_id=ra.person_id WHERE ra.academic_year=? AND ra.is_active=1 AND p.is_active=1
-        AND ra.role_code IN ({marks})""", (year, *roles)).fetchall()
+    everyone = conn.memo(("active_members", year), lambda: conn.execute(
+        """SELECT p.person_id,p.full_name,ra.role_code,ra.grade,ra.section FROM role_assignments ra
+        JOIN persons p ON p.person_id=ra.person_id WHERE ra.academic_year=? AND ra.is_active=1 AND p.is_active=1""",
+        (year,)).fetchall())
+    return [m for m in everyone if m["role_code"] in roles]
 
 
 def post_done(conn, year, pid, role):

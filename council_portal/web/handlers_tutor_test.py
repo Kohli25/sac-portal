@@ -71,10 +71,13 @@ def close_expired(conn, year, person_id=None):
 
 
 def attempts_for(conn, year, person_id):
-    rows = conn.execute(
-        "SELECT * FROM tutor_test_attempts WHERE academic_year=? AND person_id=? ORDER BY created_at",
-        (year, person_id),
-    ).fetchall()
+    def load():
+        by_person = {}
+        for r in conn.execute("SELECT * FROM tutor_test_attempts WHERE academic_year=? ORDER BY created_at",
+                              (year,)).fetchall():
+            by_person.setdefault(r["person_id"], []).append(r)
+        return by_person
+    rows = conn.memo(("tutor_attempts", year), load).get(person_id, [])
     latest = {}
     for row in rows:
         latest[row["subject"]] = row
