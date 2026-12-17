@@ -98,13 +98,17 @@ def class_label(member):
 
 
 def chapter_tasks(conn, year, person_id):
-    return conn.execute(
-        """SELECT ct.chapter_task_id,ct.status,cc.chapter_title,ca.grade,ca.subject,ca.deadline
-        FROM chapter_tasks ct JOIN curriculum_assignments ca ON ca.assignment_id=ct.assignment_id
-        JOIN curriculum_chapters cc ON cc.chapter_id=ct.chapter_id
-        WHERE ct.curator_person_id=? AND ca.academic_year=? ORDER BY ct.created_at""",
-        (person_id, year),
-    ).fetchall()
+    """A curator's chapters in the order they were allotted. Read for every curator at once and shared."""
+    def load():
+        by_curator = {}
+        for r in conn.execute(
+                """SELECT ct.curator_person_id,ct.chapter_task_id,ct.status,cc.chapter_title,ca.grade,ca.subject,ca.deadline
+                FROM chapter_tasks ct JOIN curriculum_assignments ca ON ca.assignment_id=ct.assignment_id
+                JOIN curriculum_chapters cc ON cc.chapter_id=ct.chapter_id
+                WHERE ca.academic_year=? ORDER BY ct.created_at""", (year,)).fetchall():
+            by_curator.setdefault(r["curator_person_id"], []).append(r)
+        return by_curator
+    return conn.memo(("chapter_tasks_by_allotment", year), load).get(person_id, [])
 
 
 def case_view(number):
