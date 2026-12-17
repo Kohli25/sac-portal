@@ -8,6 +8,7 @@ from council_portal.config import ROLE_DEFINITIONS
 from council_portal.db import get_setting
 from council_portal.domain import now_ist, week_monday
 from council_portal.initial_tasks import TASKS, TRACKED_ROLES
+from council_portal.services.access_service import can_manage_access, initial_first_on
 from council_portal.services.auth_service import get_my_activity
 from council_portal.web.handlers_initial_tasks import DUE_KEY, due_for
 from council_portal.web.templates import component, role_label
@@ -151,6 +152,10 @@ def council_card(conn, year, ctx, today):
     if ctx.is_senior or ctx.has_role("student_support_sec"):
         links.append(["Tutor test results and oral checks", "/council/tutor-test"])
     links.append(["See every member's task", IT])
+    if can_manage_access(ctx) and initial_first_on(conn):
+        ready = count(conn, """SELECT DISTINCT t.person_id FROM initial_tasks t WHERE t.academic_year=? AND t.status IN ('passed','accepted')
+            AND NOT EXISTS (SELECT 1 FROM member_unlocks u WHERE u.academic_year=t.academic_year AND u.person_id=t.person_id)""", (year,))
+        links.insert(0, [f"Unlock dashboards ({ready} ready)" if ready else "Unlock dashboards", "/access?tab=access"])
     title = "Council progress" if len(posts) > 1 else f"Your {posts[0][1].lower()}' initial tasks"
     return dict(title=title, due=due, daysLeft=left, groups=groups, links=links,
                 duePath=IT + "/settings" if ctx.is_senior else None)
@@ -404,10 +409,21 @@ def dashboard(req):
     lead = ctx.is_senior or ctx.has_role(*SECRETARY_POST)
     initial = initial_card(conn, year, ctx, role, today) if role and not lead else None
     view = lead_view(conn, year, ctx, today) if lead else member_view(conn, year, ctx, role, today) if role else {}
+    locked = None
+    if ctx.locked:
+        verified = initial and initial["statusKind"] == "done"
+        submitted = initial and initial["statusKind"] in ("done", "review")
+        locked = dict(
+            badges=len(view.get("badges") or []),
+            step=2 if verified else 1 if submitted else 0,
+            text=("Your task is checked. A General Secretary will unlock your full dashboard soon."
+                  if verified else "Your task is with your secretary for checking." if submitted
+                  else "Finish your initial task first. Once it is checked, your full dashboard opens up."))
+        view = {}
     cell = ROLE_DEFINITIONS.get(ctx.active_role_code, {}).get("cell", "Core Team")
     hello = dict(first=ctx.full_name.split()[0], initials="".join(w[0] for w in ctx.full_name.split()[:2]).upper(),
                  role=role_label(ctx.active_role_code), cell=cell, color=CELL_COLOURS.get(cell, "sky"),
-                 line=hello_line(view, initial))
+                 line="Your initial task comes first. Let's do it!" if locked and locked["step"] == 0 else hello_line(view, initial))
     activity = [[r["created_at"][:10], r["action_label"], r["current_state"]] for r in get_my_activity(conn, ctx.person_id, 8)]
-    return component("dashboard", dict(hello=hello, initial=initial, council=council_card(conn, year, ctx, today),
+    return component("dashboard", dict(hello=hello, initial=initial, council=council_card(conn, year, ctx, today), locked=locked,
                                        activity=activity, token=ctx.csrf_token, **view))

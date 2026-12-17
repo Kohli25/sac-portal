@@ -1,5 +1,6 @@
 import React from "react";
 import {createRoot} from "react-dom/client";
+import {AccessPage} from "./access";
 import {Assignment} from "./assignment";
 import {MemberSearch, MemberDelete, MemberStatus, MemberForm} from "./members";
 import {SessionList} from "./sessions";
@@ -60,6 +61,7 @@ function render(model) {
     </section>;
     case "chapter": return <ChapterTask {...props}/>;
     case "dashboard": return <Dashboard {...props}/>;
+    case "access": return <AccessPage {...props}/>;
     case "tutorHome": return <TutorHome {...props}/>;
     case "tutorTest": return <TutorTest {...props}/>;
     case "tutorResult": return <TutorResult {...props}/>;
