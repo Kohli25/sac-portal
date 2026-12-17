@@ -28,6 +28,7 @@ from council_portal.services.fixtures import clean_fixtures
 from council_portal.services import storage
 from council_portal.services.auth_service import reset_member_password
 from council_portal.services.mail_service import process_pending_mail
+from council_portal.web.handlers_access import register_access_routes
 from council_portal.web.handlers_analyst import register_analyst_routes
 from council_portal.web.handlers_auth import register_auth_routes
 from council_portal.web.handlers_curriculum import register_curriculum_routes
@@ -54,6 +55,7 @@ def create_app(config: PortalConfig | None = None) -> Router:
     register_initial_task_routes(router)
     register_tutor_test_routes(router)
     register_ops_routes(router)
+    register_access_routes(router)
     return router
 
 

@@ -19,6 +19,8 @@ const ICONS = {
   bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10.5c-.8.8-1 1.5-1 2.5H9c0-1-.2-1.7-1-2.5A6 6 0 0 1 12 3z",
   spark: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
   megaphone: "M3 10v4h4l8 5V5L7 10zM18 9a3 3 0 0 1 0 6",
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3M12 15v2",
+  wifi: "M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01",
 };
 
 export function Icon({name}) {
@@ -95,6 +97,20 @@ function CouncilTasks({council, token}) {
   </section>;
 }
 
+const UNLOCK_STEPS = ["Do your task", "Secretary checks it", "Dashboard unlocks"];
+
+function Locked({locked}) {
+  return <section className="dash-card locked tint-grape">
+    <div className="locked-head">
+      <span className="lock-icon"><Icon name="lock"/></span>
+      <div><p className="eyebrow">Your full dashboard</p><h2>Unlocks after your initial task</h2></div>
+    </div>
+    <p>{locked.text}</p>
+    <Steps steps={UNLOCK_STEPS} at={locked.step}/>
+    <p className="muted">Then you get your regular work, ratings, progress{locked.badges ? ` and ${locked.badges} badges to win` : ""}.</p>
+  </section>;
+}
+
 function Rating({rating}) {
   return <section className="dash-card rating tint-sun">
     <p className="eyebrow">{rating.label}</p>
@@ -151,7 +167,7 @@ function Work({work}) {
   </section>;
 }
 
-export function Dashboard({hello, initial, council, rating, progress, badges, work, activity, token}) {
+export function Dashboard({hello, initial, council, locked, rating, progress, badges, work, activity, token}) {
   return <div className="dashboard">
     <section className={"hello tint-" + hello.color}>
       <div className="avatar">{hello.initials}</div>
@@ -168,6 +184,7 @@ export function Dashboard({hello, initial, council, rating, progress, badges, wo
         {council && <CouncilTasks council={council} token={token}/>}
       </div>
       <aside className="dash-side">
+        {locked && <Locked locked={locked}/>}
         {rating && <Rating rating={rating}/>}
         {progress?.some(item => item.total > 0) && <Progress items={progress.filter(item => item.total > 0)}/>}
       </aside>
