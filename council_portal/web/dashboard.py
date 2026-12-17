@@ -19,7 +19,7 @@ POST_GROUPS = [("mentor", "Mentors", "coral"), ("curator", "Curators", "teal"), 
                ("class_rep", "Class Reps", "sun"), ("grade_rep", "Grade Reps", "orange")]
 SECRETARY_POST = {"student_support_sec": "mentor", "resource_sec": "curator", "research_sec": "analyst"}
 STEPS = {
-    "mentor": ["Test scheduled", "Test taken", "Result"],
+    "mentor": ["Computer test", "Oral check", "Result"],
     "analyst": ["Case assigned", "Draft saved", "Submitted", "Scored"],
     "curator": ["Chapter allotted", "Resources drafted", "Submitted", "Approved"],
     "class_rep": ["Start", "Draft saved", "Submitted", "Reviewed"],
@@ -61,11 +61,22 @@ def initial_card(conn, year, ctx, role, today):
     card = dict(title=TASKS[role]["title"], summary=TASKS[role]["summary"], steps=STEPS[role], due=due,
                 daysLeft=left, href=IT, color=CELL_COLOURS[ROLE_DEFINITIONS[role]["cell"]], note="")
     if role == "mentor":
-        at, label, kind, action = {None: (0, "Test pending", "todo", "See test details"),
-                                   "retest": (1, "Retest needed", "alert", "See my result"),
-                                   "passed": (3, "Passed", "done", "See my result")}.get(status, (0, "Test pending", "todo", "See test details"))
+        attempts = conn.execute(
+            "SELECT status,decision FROM tutor_test_attempts WHERE academic_year=? AND person_id=?",
+            (year, ctx.person_id)).fetchall()
+        if status == "passed":
+            at, label, kind, action = 3, "Passed", "done", "See my result"
+        elif any(a["status"] == "submitted" and not a["decision"] for a in attempts):
+            at, label, kind, action = 1, "Oral check next", "review", "See my result"
+        elif any(a["status"] == "in_progress" for a in attempts):
+            at, label, kind, action = 0, "Test in progress", "progress", "Continue the test"
+        elif status == "retest":
+            at, label, kind, action = 0, "Retest needed", "alert", "Take the test again"
+        else:
+            at, label, kind, action = 0, "Test pending", "todo", "Take the test"
+        card["href"] = "/council/tutor-test"
         test = get_setting(conn, "initial_tasks.tutor_test")
-        card["note"] = ("Feedback: " + review["note"]) if review.get("note") else ("Test: " + test if test else "")
+        card["note"] = ("Feedback: " + review["note"]) if review.get("note") else ("Lab session: " + test if test else "")
     elif role == "curator":
         rows = chapters(conn, year, ctx.person_id)
         first = rows[0] if rows else None
@@ -138,7 +149,7 @@ def council_card(conn, year, ctx, today):
     if ctx.is_senior or ctx.has_role("research_sec"):
         links.append(["Assign and score case studies", IT])
     if ctx.is_senior or ctx.has_role("student_support_sec"):
-        links.append(["Record tutor test results", IT])
+        links.append(["Tutor test results and oral checks", "/council/tutor-test"])
     links.append(["See every member's task", IT])
     title = "Council progress" if len(posts) > 1 else f"Your {posts[0][1].lower()}' initial tasks"
     return dict(title=title, due=due, daysLeft=left, groups=groups, links=links,

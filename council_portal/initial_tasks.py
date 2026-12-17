@@ -7,7 +7,8 @@ Academic Analyst Case Study Workbook (fictional training cases, NCERT/CBSE conte
 TASKS = {
     "mentor": dict(
         title="Basic Tutor Test",
-        summary="A mandatory Basic Tutor Test will be conducted. The Student Support Secretary records your result here.",
+        summary="Take the mandatory Basic Tutor Test in the school computer lab: a 25-minute test on basic concepts from the "
+        "grades below yours, followed by a short oral check with the Student Support Secretary.",
         kind="test",
     ),
     "analyst": dict(
@@ -34,7 +35,7 @@ TASKS = {
     ),
     "student_support_sec": dict(
         title="Monitor Student Support Cell",
-        summary="Monitor the progress of every mentor in your cell and record Basic Tutor Test results.",
+        summary="Monitor the progress of every mentor in your cell and hold the oral check for each Basic Tutor Test.",
         kind="monitor",
     ),
     "resource_sec": dict(

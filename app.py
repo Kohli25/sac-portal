@@ -32,6 +32,7 @@ from council_portal.web.handlers_analyst import register_analyst_routes
 from council_portal.web.handlers_auth import register_auth_routes
 from council_portal.web.handlers_curriculum import register_curriculum_routes
 from council_portal.web.handlers_initial_tasks import register_initial_task_routes
+from council_portal.web.handlers_tutor_test import register_tutor_test_routes
 from council_portal.web.handlers_mentoring import register_mentoring_routes
 from council_portal.web.handlers_ops import register_ops_routes
 from council_portal.web.router import Router
@@ -51,6 +52,7 @@ def create_app(config: PortalConfig | None = None) -> Router:
     register_curriculum_routes(router)
     register_analyst_routes(router)
     register_initial_task_routes(router)
+    register_tutor_test_routes(router)
     register_ops_routes(router)
     return router
 
