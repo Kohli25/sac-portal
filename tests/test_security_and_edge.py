@@ -80,7 +80,7 @@ class SafetyTests(unittest.TestCase):
             ]
 
         before = catalog()
-        self.assertEqual(apply_migrations(cfg), ["002_council_portal.sql"])
+        self.assertEqual(apply_migrations(cfg), ["002_council_portal.sql", "003_initial_tasks.sql"])
         self.assertEqual(apply_migrations(cfg), [])
         self.assertEqual(catalog(), before)
         if conn.dialect == "postgres":

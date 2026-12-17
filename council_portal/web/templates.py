@@ -31,7 +31,7 @@ def render_page(
     links = []
     user = None
     if ctx and not ctx.must_change_password:
-        links = [("/activity", "My Activity")]
+        links = [("/activity", "My Activity"), ("/council/initial-tasks", "Initial Tasks")]
         links.extend((path, name) for path, (name, roles) in CELLS.items()
                      if ctx.is_senior or ctx.role_codes & roles)
         if ctx.is_senior:
