@@ -183,6 +183,21 @@ class TutorTestFlow(unittest.TestCase):
         self.assertEqual(support.post(f"{BASE}/questions/{qid}/remove", data={"csrf_token": csrf})[0], 303)
         self.assertNotIn("Which is bigger", support.get(BASE)[2])
 
+    def test_admins_preview_the_test_without_recording_it(self):
+        _, client, _ = self.member("mentor", grade=9)
+        _, admin, _ = self.member("president", grade=12)
+        self.assertEqual(client.get(f"{BASE}/preview?subject=Science&grade=9")[0], 403)
+        code, _, html = admin.get(BASE)
+        self.assertIn("Preview the test", html)
+        code, _, html = admin.get(f"{BASE}/preview?subject=Social%20Science&grade=7")
+        self.assertEqual(code, 200)
+        test = find_view(page_model(html)["body"], "tutorTest")
+        self.assertTrue(test["preview"])
+        self.assertEqual(len(test["questions"]), QUESTION_COUNT)
+        self.assertTrue(all(3 <= q["grade"] <= 6 and "answer" in q for q in test["questions"]))
+        self.assertEqual(admin.get(f"{BASE}/preview?subject=Art&grade=7")[0], 400)
+        self.assertEqual(self.conn.execute("SELECT count(*) AS n FROM tutor_test_attempts").fetchone()["n"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

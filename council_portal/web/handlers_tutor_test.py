@@ -2,6 +2,7 @@
 Support Secretary holds the oral check, records the final result and manages the question bank."""
 
 import json
+from urllib.parse import quote
 from uuid import uuid4
 
 from council_portal.db import transaction, utc_now_iso
@@ -236,6 +237,26 @@ def result_body(req, row):
     return body
 
 
+PREVIEW_GRADES = range(6, 13)
+
+
+def preview_card(ctx):
+    """Admins see the test exactly as a student of any grade would, without anything being recorded."""
+    grade = member_grade(ctx)
+    fields = (field("Subject", "subject", choices=list(SUBJECTS))
+              + field("As a student in", "grade", choices=[(g, f"Grade {g}") for g in PREVIEW_GRADES],
+                      value=grade if grade in PREVIEW_GRADES else 9))
+    return element(
+        "section",
+        element("h2", "Preview the test"),
+        element("p", "See the test exactly as a student would: a fresh set of questions for that grade, with the timer. "
+                     "Nothing is saved, and the answers are shown when you finish."),
+        component("form", dict(path=BASE + "/preview", method="get", fields=fields, submit="Preview Test",
+                               token=None, className="preview-form")),
+        className="card",
+    )
+
+
 def register_tutor_test_routes(router):
     @router.get(BASE)
     def home(req):
@@ -243,15 +264,18 @@ def register_tutor_test_routes(router):
         close_expired(conn, year, None if can_assess(ctx) else ctx.person_id)
         grade = member_grade(ctx)
         body = []
-        if grade is None:
+        if grade is None and not can_assess(ctx):
             body.append(element("section", element("p", "The tutor test is for students. Your account has no grade."),
                                 className="card"))
+        elif grade is None:
+            pass
         else:
             body += component("tutorHome", dict(
                 grade=grade, grades=grade_window(grade), minutes=MINUTES, questions=QUESTION_COUNT,
                 subjects=subject_cards(req, grade), startPath=BASE + "/start", token=ctx.csrf_token,
             ))
         if can_assess(ctx):
+            body.append(preview_card(ctx))
             body.append(element("h2", "Student Support"))
             body.append(panels([
                 ("Results and oral checks", [results_table(req)]),
@@ -259,6 +283,27 @@ def register_tutor_test_routes(router):
                 ("Question bank", bank_panel(req)),
             ], "Results and oral checks"))
         return page(req, "Tutor Test", body)
+
+    @router.get(BASE + "/preview")
+    def preview(req):
+        if not can_assess(req.ctx):
+            raise PermissionError("Only admins and the Student Support Secretary can preview the test.")
+        subject, grade = req.query_one("subject"), req.query_one("grade")
+        if subject not in SUBJECTS:
+            raise ValueError("Choose a subject.")
+        if not grade.isdigit() or int(grade) not in PREVIEW_GRADES:
+            raise ValueError("Choose a grade from 6 to 12.")
+        grade = int(grade)
+        paper = build_paper(question_pool(req.conn, subject, grade_window(grade)))
+        if not paper:
+            raise ValueError(f"There are no {subject} questions for Grade {grade} yet.")
+        return page(req, "Tutor Test", component("tutorTest", dict(
+            subject=subject, grade=grade, attemptId="preview", preview=True,
+            questions=[dict(id=q["id"], grade=q["grade"], topic=q["topic"], prompt=q["prompt"], options=q["options"],
+                            answer=q["answer"]) for q in paper],
+            answers={}, secondsLeft=MINUTES * 60, back=BASE,
+            again=f"{BASE}/preview?subject={quote(subject)}&grade={grade}",
+        )))
 
     @router.post(BASE + "/start")
     def start(req):
